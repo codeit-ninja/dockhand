@@ -526,7 +526,8 @@ globalThis.__hawserSendMessage = (envId: number, message: string): boolean => {
 };
 
 // Map WebSocket to environmentId for quick lookup on close/message
-const wsToEnvId = new Map<any, number>();
+const wsToEnvId = new Map<any, number>();// Per-connection metadata
+const wsMetadata = new Map<WsWebSocket, { url: string; connId?: string; edgeExecId?: string; remoteIp?: string }>();
 
 // WebSocket server for terminal connections and Hawser Edge in development mode
 function webSocketPlugin(): Plugin {
@@ -546,7 +547,7 @@ function webSocketPlugin(): Plugin {
 
 			const dockerSocketPath = detectDockerSocket();
 			console.log(`[Terminal WS] Detected Docker socket at: ${dockerSocketPath}`);
-
+            
 			// Start a ws WebSocket server on a separate port
 			const httpServer = http.createServer((_req: any, res: any) => {
 				res.writeHead(200);
@@ -554,9 +555,6 @@ function webSocketPlugin(): Plugin {
 			});
 
 			const wss = new WebSocketServer({ server: httpServer });
-
-			// Per-connection metadata
-			const wsMetadata = new Map<WsWebSocket, { url: string; connId?: string; edgeExecId?: string; remoteIp?: string }>();
 
 			wss.on('connection', (ws: WsWebSocket, req: any) => {
 				const url = new URL(req.url || '/', `http://localhost:${WS_PORT}`);
